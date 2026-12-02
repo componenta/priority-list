@@ -29,4 +29,4 @@ jobs:
         run: composer update --no-interaction --prefer-dist --no-progress
       - run: composer audit --locked
       - run: composer check-platform-reqs
-      - run: php vendor/bin/pest --bootstrap=vendor/autoload.php --fail-on-warning --fail-on-deprecation --fail-on-phpunit-notice tests
+      - run: php vendor/bin/pest --configuration phpunit.xml.dist --fail-on-warning --fail-on-deprecation --fail-on-phpunit-notice
