@@ -12,7 +12,7 @@ composer require componenta/priority-list
 
 ## Связанные пакеты
 
-Пакет самодостаточный и не требует соседних библиотек.
+Priority List требует PHP 8.4 или новее и `componenta/arrayable` 1.x.
 
 | Пакет | Зачем может использоваться рядом |
 |---|---|
@@ -64,7 +64,9 @@ $list->desc(); // highest priority first
 
 Iteration сортируется лениво. List помечается dirty при insert/order changes и сортируется только перед iteration, extraction или `each()`.
 
-`getIterator()` по умолчанию yield-ит priority как key. `toArray()` возвращает items с value и priority.
+`getIterator()` по умолчанию выдаёт приоритеты как ключи. Для одинаковых приоритетов ключи повторяются. `iterator_to_array($list, false)` сохраняет все значения в последовательном массиве.
+
+`toArray()` возвращает значения и приоритеты в текущем порядке хранения. Для упорядоченного экспорта сначала обойдите список или вызовите `each()`.
 
 ## Mutability
 

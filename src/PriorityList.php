@@ -63,11 +63,14 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
         ?callable $itemValidator = null,
         SortOrder $sortOrder = SortOrder::DESC
     ): static {
+        /** @var static<TValue> $list */
         $list = new static($itemValidator, $sortOrder);
 
         foreach ($items as $item) {
             if (is_array($item) && array_key_exists('value', $item) && array_key_exists('priority', $item)) {
-                $list->insert($item['value'], $item['priority']);
+                /** @var array{value: TValue, priority: int} $entry */
+                $entry = $item;
+                $list->insert($entry['value'], $entry['priority']);
             } else {
                 $list->insert($item);
             }
@@ -83,7 +86,9 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public static function ofStrings(SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::string(), $sortOrder);
+        /** @var static<string> $list */
+        $list = new static(ValidatorFactory::string(), $sortOrder);
+        return $list;
     }
 
     /**
@@ -93,7 +98,9 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public static function ofInts(SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::int(), $sortOrder);
+        /** @var static<int> $list */
+        $list = new static(ValidatorFactory::int(), $sortOrder);
+        return $list;
     }
 
     /**
@@ -103,7 +110,9 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public static function ofFloats(SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::float(), $sortOrder);
+        /** @var static<float> $list */
+        $list = new static(ValidatorFactory::float(), $sortOrder);
+        return $list;
     }
 
     /**
@@ -113,17 +122,21 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public static function ofBools(SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::bool(), $sortOrder);
+        /** @var static<bool> $list */
+        $list = new static(ValidatorFactory::bool(), $sortOrder);
+        return $list;
     }
 
     /**
      * Create a list that only accepts array values.
      *
-     * @return static<array>
+     * @return static<array<array-key, mixed>>
      */
     public static function ofArrays(SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::array(), $sortOrder);
+        /** @var static<array<array-key, mixed>> $list */
+        $list = new static(ValidatorFactory::array(), $sortOrder);
+        return $list;
     }
 
     /**
@@ -133,7 +146,9 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public static function ofObjects(SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::object(), $sortOrder);
+        /** @var static<object> $list */
+        $list = new static(ValidatorFactory::object(), $sortOrder);
+        return $list;
     }
 
     /**
@@ -143,7 +158,9 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public static function ofCallables(SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::callable(), $sortOrder);
+        /** @var static<callable> $list */
+        $list = new static(ValidatorFactory::callable(), $sortOrder);
+        return $list;
     }
 
     /**
@@ -155,7 +172,9 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public static function of(string $className, SortOrder $sortOrder = SortOrder::DESC): static
     {
-        return new static(ValidatorFactory::instanceOf($className), $sortOrder);
+        /** @var static<TClass> $list */
+        $list = new static(ValidatorFactory::instanceOf($className), $sortOrder);
+        return $list;
     }
 
     /**
@@ -171,6 +190,10 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
             $this->validateItem($value);
         }
 
+        if ($this->insertionOrder === PHP_INT_MAX) {
+            $this->rebaseInsertionOrder();
+        }
+
         $this->items[] = [
             'value' => $value,
             'priority' => $priority,
@@ -180,6 +203,16 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
         $this->isDirty = true;
 
         return $this;
+    }
+
+    private function rebaseInsertionOrder(): void
+    {
+        $orders = array_map(static fn (array $item): int => $item['order'], $this->items);
+        asort($orders, SORT_REGULAR);
+        $this->insertionOrder = 0;
+        foreach (array_keys($orders) as $index) {
+            $this->items[$index]['order'] = $this->insertionOrder++;
+        }
     }
 
     /**
@@ -209,7 +242,7 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
 
         $this->ensureSorted();
 
-        return array_shift($this->items)['value'];
+        return array_shift($this->items)['value'] ?? null;
     }
 
     /**
@@ -324,10 +357,11 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
             return;
         }
 
-        usort($this->items, fn(array $a, array $b) => match ($this->sortOrder) {
-            SortOrder::ASC => $a['priority'] <=> $b['priority'] ?: $a['order'] <=> $b['order'],
-            SortOrder::DESC => $b['priority'] <=> $a['priority'] ?: $a['order'] <=> $b['order'],
-        });
+        $compare = match ($this->sortOrder) {
+            SortOrder::ASC => static fn (array $a, array $b): int => $a['priority'] <=> $b['priority'] ?: $a['order'] <=> $b['order'],
+            SortOrder::DESC => static fn (array $a, array $b): int => $b['priority'] <=> $a['priority'] ?: $a['order'] <=> $b['order'],
+        };
+        usort($this->items, $compare);
 
         $this->isDirty = false;
     }
@@ -351,7 +385,9 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     protected function validateItem(mixed $value): void
     {
-        if (!($this->itemValidator)($value)) {
+        /** @var callable(mixed): bool $validator */
+        $validator = $this->itemValidator;
+        if (!$validator($value)) {
             throw new InvalidArgumentException(
                 sprintf('Value of type %s rejected by validator', get_debug_type($value))
             );

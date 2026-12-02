@@ -12,7 +12,7 @@ composer require componenta/priority-list
 
 ## Related Packages
 
-This package is standalone.
+Priority List depends on PHP 8.4 or later and `componenta/arrayable` 1.x.
 
 | Package | Why it may be used nearby |
 |---|---|
@@ -64,7 +64,9 @@ Custom validators can be passed to the constructor. Rejected values throw `Inval
 
 Iteration sorts lazily. The list marks itself dirty on insert/order changes and sorts only before iteration, extraction, or `each()`.
 
-`getIterator()` yields priority as key by default. `toArray()` returns items with both value and priority.
+`getIterator()` yields priority keys by default. Equal priorities can repeat a key during iteration. Use `iterator_to_array($list, false)` to keep every value in a sequential array.
+
+`toArray()` returns the value and priority of each item in the current storage order. To export sorted entries, iterate the list or call `each()` first.
 
 ## Mutability
 

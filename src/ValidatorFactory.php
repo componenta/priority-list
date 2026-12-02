@@ -10,7 +10,7 @@ namespace Componenta\Stdlib;
 final class ValidatorFactory
 {
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function string(): \Closure
     {
@@ -18,7 +18,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function int(): \Closure
     {
@@ -26,7 +26,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function float(): \Closure
     {
@@ -34,7 +34,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function numeric(): \Closure
     {
@@ -42,7 +42,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function bool(): \Closure
     {
@@ -50,7 +50,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function array(): \Closure
     {
@@ -58,7 +58,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function object(): \Closure
     {
@@ -66,7 +66,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function callable(): \Closure
     {
@@ -74,7 +74,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function iterable(): \Closure
     {
@@ -82,7 +82,7 @@ final class ValidatorFactory
     }
 
     /**
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function scalar(): \Closure
     {
@@ -91,7 +91,7 @@ final class ValidatorFactory
 
     /**
      * @param class-string $className
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function instanceOf(string $className): \Closure
     {
@@ -102,7 +102,7 @@ final class ValidatorFactory
      * Combines multiple validators with AND logic.
      *
      * @param callable(mixed): bool ...$validators
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function all(callable ...$validators): \Closure
     {
@@ -115,7 +115,7 @@ final class ValidatorFactory
      * Combines multiple validators with OR logic.
      *
      * @param callable(mixed): bool ...$validators
-     * @return callable(mixed): bool
+     * @return \Closure(mixed): bool
      */
     public static function any(callable ...$validators): \Closure
     {
