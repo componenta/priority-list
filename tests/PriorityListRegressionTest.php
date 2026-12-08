@@ -79,6 +79,28 @@ final class PriorityListRegressionTest extends TestCase
         self::assertSame([], $list->clear()->orderedValues());
     }
 
+    public function testSortingKeepsExactIntegerOrderAndRetainsTheOrderOfCompleteTies(): void
+    {
+        $list = new class extends PriorityList {
+            public function seedStoredEntries(): void
+            {
+                $this->items = [
+                    5 => ['value' => 'z-first', 'priority' => PHP_INT_MAX, 'order' => PHP_INT_MAX],
+                    21 => ['value' => 'earlier', 'priority' => PHP_INT_MAX, 'order' => PHP_INT_MAX - 1],
+                    6 => ['value' => 'a-second', 'priority' => PHP_INT_MAX, 'order' => PHP_INT_MAX],
+                    4 => ['value' => 'near-max', 'priority' => PHP_INT_MAX - 1, 'order' => 0],
+                    2 => ['value' => 'near-min', 'priority' => PHP_INT_MIN + 1, 'order' => 0],
+                    8 => ['value' => 'min', 'priority' => PHP_INT_MIN, 'order' => 1],
+                ];
+                $this->isDirty = true;
+            }
+        };
+        $list->seedStoredEntries();
+
+        self::assertSame(['earlier', 'z-first', 'a-second', 'near-max', 'near-min', 'min'], $list->orderedValues());
+        self::assertSame(['min', 'near-min', 'near-max', 'earlier', 'z-first', 'a-second'], iterator_to_array($list->asc()->getIterator(false)));
+    }
+
     public function testAnActiveIteratorKeepsItsViewAfterTheListChanges(): void
     {
         $list = PriorityList::ofStrings()->insert('first', 20)->insert('second', 10);

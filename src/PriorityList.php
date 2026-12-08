@@ -369,11 +369,24 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
             return;
         }
 
-        $compare = match ($this->sortOrder) {
-            SortOrder::ASC => static fn (array $a, array $b): int => $a['priority'] <=> $b['priority'] ?: $a['order'] <=> $b['order'],
-            SortOrder::DESC => static fn (array $a, array $b): int => $b['priority'] <=> $a['priority'] ?: $a['order'] <=> $b['order'],
-        };
-        usort($this->items, $compare);
+        $direction = $this->sortOrder === SortOrder::ASC ? SORT_ASC : SORT_DESC;
+        $priorities = array_column($this->items, 'priority');
+        $insertionOrder = array_column($this->items, 'order');
+        // Original positions preserve traversal order when both keys tie.
+        $positions = array_keys($priorities);
+
+        array_multisort(
+            $priorities,
+            $direction,
+            SORT_REGULAR,
+            $insertionOrder,
+            SORT_ASC,
+            SORT_REGULAR,
+            $positions,
+            SORT_ASC,
+            SORT_REGULAR,
+            $this->items,
+        );
 
         $this->isDirty = false;
     }
