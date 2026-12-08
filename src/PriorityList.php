@@ -308,6 +308,18 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
     }
 
     /**
+     * Return every value in priority order, retaining duplicates and FIFO ties.
+     *
+     * @return list<T>
+     */
+    public function orderedValues(): array
+    {
+        $this->ensureSorted();
+
+        return array_column($this->items, 'value');
+    }
+
+    /**
      * Get all items as an array with their priorities.
      *
      * @return array<int, array{value: T, priority: int}>

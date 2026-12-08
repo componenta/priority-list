@@ -39,6 +39,10 @@ $list->asc();  // lowest priority first
 $list->desc(); // highest priority first
 ```
 
+`fromArray()` interprets arrays with `value` and `priority` keys as entries. Use `insert()` to store such an array as the value itself. `extract()` can return `null` for a stored value or an empty list. Use `isEmpty()` before extraction if the list accepts `null` and you need to distinguish those cases.
+
+`contains()` uses PHP's loose comparison by default. Pass `strict: true` for type- and identity-sensitive matching.
+
 ## Validation
 
 Factory methods restrict accepted values:
@@ -62,11 +66,13 @@ Custom validators can be passed to the constructor. Rejected values throw `Inval
 - `Countable`
 - `Componenta\Arrayable\Arrayable`
 
-Iteration sorts lazily. The list marks itself dirty on insert/order changes and sorts only before iteration, extraction, or `each()`.
+The list sorts lazily after insertion or a change of direction. Iteration, extraction, `each()`, and `orderedValues()` use the configured priority order.
+
+`orderedValues()` returns an independent sequential array containing every value in priority order, including duplicates. Stored objects retain their identity.
 
 `getIterator()` yields priority keys by default. Equal priorities can repeat a key during iteration. Use `iterator_to_array($list, false)` to keep every value in a sequential array.
 
-`toArray()` returns the value and priority of each item in the current storage order. To export sorted entries, iterate the list or call `each()` first.
+`toArray()` returns the value and priority of each item in the current storage order. To export sorted entries, call `orderedValues()` or start an ordered traversal first.
 
 ## Mutability
 

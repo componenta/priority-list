@@ -49,6 +49,36 @@ final class PriorityListRegressionTest extends TestCase
         self::assertSame(['first', 'second'], iterator_to_array($list, false));
     }
 
+    public function testOrderedValuesReturnsAllValuesInPriorityOrder(): void
+    {
+        $shared = new stdClass();
+        $payload = ['value' => 'item', 'priority' => 'custom'];
+        $list = (new PriorityList())
+            ->insert('low', PHP_INT_MIN)
+            ->insert($shared, PHP_INT_MAX)
+            ->insert(null, PHP_INT_MAX)
+            ->insert($payload, PHP_INT_MAX)
+            ->insert($shared, PHP_INT_MAX);
+
+        self::assertSame([$shared, null, $payload, $shared, 'low'], $list->orderedValues());
+        self::assertSame(['low', $shared, null, $payload, $shared], $list->asc()->orderedValues());
+    }
+
+    public function testOrderedValuesReflectsChangesAndReturnsAnIndependentArray(): void
+    {
+        $list = PriorityList::ofStrings()->insert('first', 10)->insert('second', 20);
+        $values = $list->orderedValues();
+        self::assertSame(['second', 'first'], $values);
+
+        $values[0] = 'outside';
+        $list->insert('third', 30);
+        self::assertSame(['third', 'second', 'first'], $list->orderedValues());
+
+        self::assertSame('third', $list->extract());
+        self::assertSame(['second', 'first'], $list->orderedValues());
+        self::assertSame([], $list->clear()->orderedValues());
+    }
+
     public function testAnActiveIteratorKeepsItsViewAfterTheListChanges(): void
     {
         $list = PriorityList::ofStrings()->insert('first', 20)->insert('second', 10);
