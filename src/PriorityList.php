@@ -374,10 +374,12 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public function clear(): static
     {
-        $this->items = [];
         $this->head = 0;
         $this->isDirty = false;
         $this->insertionOrder = 0;
+
+        // Releasing stored values can run destructors that call back into the list.
+        $this->items = [];
 
         return $this;
     }

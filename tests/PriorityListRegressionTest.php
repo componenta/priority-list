@@ -175,6 +175,33 @@ final class PriorityListRegressionTest extends TestCase
         self::assertSame(['next', 'last'], $list->orderedValues());
     }
 
+    public function testClearKeepsTheListUsableWhenAnItemDestructorInsertsAndExtracts(): void
+    {
+        $list = new PriorityList();
+        $list->insert('head', 20)->insert(new class (\WeakReference::create($list)) {
+            public function __construct(private \WeakReference $owner)
+            {
+            }
+
+            public function __destruct()
+            {
+                $list = $this->owner->get();
+                if ($list === null) {
+                    return;
+                }
+
+                $list->insert('first')->insert('second')->insert('third')->insert('fourth');
+                $list->extract();
+            }
+        }, 10)->insert('old')->insert('last old');
+        self::assertSame('head', $list->extract());
+
+        $list->clear();
+
+        self::assertSame('second', $list->extract());
+        self::assertSame(['third', 'fourth', 'new'], $list->insert('new')->orderedValues());
+    }
+
     public function testExtractionRetainsDenseProtectedStorageForSubclasses(): void
     {
         $list = new class extends PriorityList {
