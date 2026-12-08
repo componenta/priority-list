@@ -74,6 +74,8 @@ The list sorts lazily after insertion or a change of direction. Iteration, extra
 
 `toArray()` returns the value and priority of each item in the current storage order. To export sorted entries, call `orderedValues()` or start an ordered traversal first.
 
+Consecutive `extract()` calls on sorted data take amortized constant time per item on a direct `PriorityList` instance. PHP may copy storage shared with an active iterator or a clone when the list is mutated. An insertion or change of direction can trigger a sort before the next extraction.
+
 ## Mutability
 
 The collection is mutable. Methods such as `insert`, `asc`, `desc`, `order`, and `clear` mutate the current list and return it for fluent usage.

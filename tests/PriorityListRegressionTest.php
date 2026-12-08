@@ -113,6 +113,86 @@ final class PriorityListRegressionTest extends TestCase
         self::assertSame(['replacement'], iterator_to_array($list, false));
     }
 
+    public function testExtractionKeepsSequentialKeysAndAnActiveIteratorAcrossReordering(): void
+    {
+        $list = PriorityList::ofInts();
+        foreach (range(0, 11) as $value) {
+            $list->insert($value, 1);
+        }
+        foreach (range(0, 4) as $value) {
+            self::assertSame($value, $list->extract());
+        }
+
+        self::assertSame(range(5, 11), iterator_to_array($list->getIterator(false)));
+        self::assertSame(array_map(
+            static fn (int $value): array => ['value' => $value, 'priority' => 1],
+            range(5, 11),
+        ), $list->toArray());
+        self::assertFalse($list->contains(4, strict: true));
+
+        $iterator = $list->getIterator(false);
+        $iterator->rewind();
+        self::assertSame(5, $list->extract());
+        self::assertSame(6, $list->extract());
+        self::assertSame(range(7, 11), iterator_to_array($list->getIterator(false)));
+
+        $list->insert(12, 0)->insert(13, 2)->asc();
+        self::assertSame([7, 8, 9, 10, 11, 12, 13], array_column($list->toArray(), 'value'));
+        self::assertSame([12, 7, 8, 9, 10, 11, 13], $list->orderedValues());
+        self::assertSame(range(5, 11), iterator_to_array($iterator));
+    }
+
+    public function testExtractingFromACloneHasItsOwnProgress(): void
+    {
+        $list = PriorityList::ofStrings()
+            ->insert('head', 15)
+            ->insert('second', 10)
+            ->insert('third', 10)
+            ->insert('last', 5);
+        self::assertSame('head', $list->extract());
+
+        $copy = clone $list;
+        self::assertSame('second', $copy->extract());
+        self::assertSame(['third', 'last'], $copy->orderedValues());
+        self::assertSame(['second', 'third', 'last'], $list->orderedValues());
+
+        $list->clear()->insert('replacement');
+        self::assertSame('replacement', $list->extract());
+        self::assertTrue($list->isEmpty());
+        self::assertSame('after empty', $list->insert('after empty')->extract());
+    }
+
+    public function testExtractionReleasesTheRemovedValue(): void
+    {
+        $item = new stdClass();
+        $reference = \WeakReference::create($item);
+        $list = (new PriorityList())->insert($item, 10)->insert('next', 5)->insert('last');
+        unset($item);
+
+        $list->extract();
+
+        self::assertNull($reference->get());
+        self::assertSame(['next', 'last'], $list->orderedValues());
+    }
+
+    public function testExtractionRetainsDenseProtectedStorageForSubclasses(): void
+    {
+        $list = new class extends PriorityList {
+            /** @return list<int> */
+            public function storageKeys(): array
+            {
+                return array_keys($this->items);
+            }
+        };
+        foreach (range(0, 4) as $value) {
+            $list->insert($value, 1);
+        }
+
+        self::assertSame(0, $list->extract());
+        self::assertSame(range(0, 3), $list->storageKeys());
+        self::assertSame(range(1, 4), $list->orderedValues());
+    }
+
     #[DataProvider('typedLists')]
     public function testTypedListsValidateTheirValues(string $factory, mixed $value, mixed $rejected): void
     {

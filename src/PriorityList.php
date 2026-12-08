@@ -34,6 +34,8 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
     /** @var null|callable(mixed): bool */
     protected $itemValidator = null;
 
+    private int $head = 0;
+
     /**
      * Create a new priority list.
      *
@@ -242,7 +244,22 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
 
         $this->ensureSorted();
 
-        return array_shift($this->items)['value'] ?? null;
+        if (static::class !== self::class) {
+            // Subclasses retain the dense indexes of the protected storage.
+            return array_shift($this->items)['value'] ?? null;
+        }
+
+        $value = $this->items[$this->head]['value'];
+        unset($this->items[$this->head]);
+        ++$this->head;
+
+        // Compact when removed entries are at least half of the indexed range.
+        if ($this->head >= count($this->items)) {
+            $this->items = array_values($this->items);
+            $this->head = 0;
+        }
+
+        return $value;
     }
 
     /**
@@ -302,8 +319,10 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
     {
         $this->ensureSorted();
 
+        $offset = $priorityAsKey ? 0 : $this->head;
         foreach ($this->items as $index => $item) {
-            yield ($priorityAsKey ? $item['priority'] : $index) => $item['value'];
+            $key = $priorityAsKey ? $item['priority'] : $index;
+            yield ($offset === 0 ? $key : $key - $offset) => $item['value'];
         }
     }
 
@@ -326,10 +345,12 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     public function toArray(): array
     {
-        return array_map(
+        $entries = array_map(
             static fn(array $item) => ['value' => $item['value'], 'priority' => $item['priority']],
             $this->items
         );
+
+        return $this->head === 0 ? $entries : array_values($entries);
     }
 
     /**
@@ -354,6 +375,7 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
     public function clear(): static
     {
         $this->items = [];
+        $this->head = 0;
         $this->isDirty = false;
         $this->insertionOrder = 0;
 
@@ -388,6 +410,7 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
             $this->items,
         );
 
+        $this->head = 0;
         $this->isDirty = false;
     }
 
