@@ -21,6 +21,7 @@ use Traversable;
  *
  * @template T
  * @implements IteratorAggregate<int, T>
+ * @phpstan-consistent-constructor
  */
 class PriorityList implements IteratorAggregate, Countable, Arrayable
 {
@@ -421,7 +422,7 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      *
      * Returns true if no validator is set or if the validator accepts the value.
      *
-     * @param T $value The value to check
+     * @throws \TypeError If the validator does not return a boolean
      */
     public function accepts(mixed $value): bool
     {
@@ -435,9 +436,7 @@ class PriorityList implements IteratorAggregate, Countable, Arrayable
      */
     protected function validateItem(mixed $value): void
     {
-        /** @var callable(mixed): bool $validator */
-        $validator = $this->itemValidator;
-        if (!$validator($value)) {
+        if (!$this->accepts($value)) {
             throw new InvalidArgumentException(
                 sprintf('Value of type %s rejected by validator', get_debug_type($value))
             );

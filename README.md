@@ -56,7 +56,9 @@ Factory methods restrict accepted values:
 - `ofCallables()`
 - `of(SomeClass::class)`
 
-Custom validators can be passed to the constructor. Rejected values throw `InvalidArgumentException` on `insert()`.
+Pass a custom validator to the constructor. A `false` result makes `insert()` throw `InvalidArgumentException`. Each validator must return a boolean, including those evaluated by `ValidatorFactory::all()` and `ValidatorFactory::any()`. Both `accepts()` and `insert()` throw `TypeError` on any other result. A failed validation leaves the entry out of the list.
+
+Subclasses that use the inherited factories must keep a constructor compatible with `PriorityList`. The factories pass the validator and sort direction to the subclass.
 
 ## Iteration
 

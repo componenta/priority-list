@@ -13,6 +13,46 @@ use stdClass;
 
 final class PriorityListRegressionTest extends TestCase
 {
+    public function testPriorityKeysRepeatAndSequentialKeysRestartAfterExtraction(): void
+    {
+        $list = PriorityList::ofStrings()->insert('first', 3)->insert('second', 3)
+            ->insert('third', 3)->insert('last', -1);
+        self::assertSame('first', $list->extract());
+
+        $pairs = [];
+        foreach ($list as $priority => $value) {
+            $pairs[] = [$priority, $value];
+        }
+
+        self::assertSame([[3, 'second'], [3, 'third'], [-1, 'last']], $pairs);
+        self::assertSame(['second', 'third', 'last'], iterator_to_array($list->getIterator(false)));
+        self::assertSame(['last', 'second', 'third'], $list->asc()->orderedValues());
+    }
+
+    #[DataProvider('invalidValidators')]
+    public function testValidationRequiresBooleanResultsBeforeInsertion(callable $validator): void
+    {
+        $list = new PriorityList($validator);
+        $list->insert('valid');
+
+        foreach (['accepts', 'insert'] as $method) {
+            try {
+                $list->$method('invalid');
+                self::fail("$method accepted a non-boolean validator result.");
+            } catch (\TypeError) {
+                self::assertSame(['valid'], $list->orderedValues());
+            }
+        }
+    }
+
+    public static function invalidValidators(): iterable
+    {
+        $invalid = static fn (mixed $value): bool|string => $value === 'valid' ? true : 'false';
+        yield 'single' => [$invalid];
+        yield 'all' => [ValidatorFactory::all(ValidatorFactory::string(), $invalid)];
+        yield 'any' => [ValidatorFactory::any(ValidatorFactory::int(), $invalid)];
+    }
+
     public function testInsertionOrderSurvivesReachingTheNativeIntegerLimit(): void
     {
         $list = new class extends PriorityList {

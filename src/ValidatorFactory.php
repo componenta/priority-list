@@ -107,7 +107,7 @@ final class ValidatorFactory
     public static function all(callable ...$validators): \Closure
     {
         return static function (mixed $value) use ($validators): bool {
-            return array_all($validators, static fn(callable $validator) => $validator($value));
+            return array_all($validators, static fn(callable $validator): bool => $validator($value));
         };
     }
 
@@ -120,7 +120,7 @@ final class ValidatorFactory
     public static function any(callable ...$validators): \Closure
     {
         return static function (mixed $value) use ($validators): bool {
-            return array_any($validators, static fn(callable $validator) => $validator($value));
+            return array_any($validators, static fn(callable $validator): bool => $validator($value));
         };
     }
 }
