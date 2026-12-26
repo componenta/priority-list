@@ -13,6 +13,31 @@ use stdClass;
 
 final class PriorityListRegressionTest extends TestCase
 {
+    #[DataProvider('listImplementations')]
+    public function testExtractingStoredNullConsumesOneEntry(bool $inherited): void
+    {
+        $list = $inherited ? new class extends PriorityList {} : new PriorityList();
+        $list->insert('last', 1)->insert(null, 3)->insert('next', 2);
+
+        self::assertFalse($list->isEmpty());
+        self::assertCount(3, $list);
+        self::assertNull($list->extract());
+        self::assertCount(2, $list);
+        self::assertFalse($list->isEmpty());
+        self::assertSame(['next', 'last'], $list->orderedValues());
+        self::assertSame('next', $list->extract());
+        self::assertSame('last', $list->extract());
+        self::assertTrue($list->isEmpty());
+        self::assertNull($list->extract());
+        self::assertCount(0, $list);
+    }
+
+    public static function listImplementations(): iterable
+    {
+        yield 'base' => [false];
+        yield 'inherited' => [true];
+    }
+
     public function testPriorityKeysRepeatAndSequentialKeysRestartAfterExtraction(): void
     {
         $list = PriorityList::ofStrings()->insert('first', 3)->insert('second', 3)
